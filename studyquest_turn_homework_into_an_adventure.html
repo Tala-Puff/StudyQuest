@@ -1,0 +1,2209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyQuest — Turn Homework Into an Adventure</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #29254a;
+      --muted: #77738f;
+      --purple: #7657e8;
+      --purple-dark: #5b3dd1;
+      --pink: #ff83b5;
+      --pink-dark: #df5c93;
+      --lav: #f1edff;
+      --mint: #dff8ed;
+      --mint-ink: #23865a;
+      --gold: #ffd66b;
+      --gold-dark: #e5b334;
+      --bg: #f8f7ff;
+      --border: #e7e3f5;
+      --shadow: 0 12px 35px #40307818;
+    }
+    body {
+      font-family: 'Inter', ui-rounded, system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      padding-bottom: 88px;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', 'Inter', sans-serif;
+    }
+    .btn-3d {
+      transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-3d:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.04);
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(2px);
+      border-bottom-width: 1px !important;
+      margin-top: 2px;
+    }
+    .btn-3d:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .card-sq {
+      background: #ffffff;
+      border: 1px solid #eeeaf8;
+      border-bottom: 4px solid #e7e3f5;
+      border-radius: 1.25rem;
+      box-shadow: var(--shadow);
+    }
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-back {
+      transform: rotateY(180deg);
+    }
+    @keyframes pulseBanner {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(118, 87, 232, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(118, 87, 232, 0); }
+    }
+    .screentime-active-glow {
+      animation: pulseBanner 1.8s infinite;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP HEADER & LIVE SCREENTIME WALLET BANNER -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#e7e3f5] shadow-sm">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand & Mascot -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-white text-xl shadow-md shrink-0" style="background: linear-gradient(135deg, #8a6cf2, #ff8fbd);">⚔️</div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-display text-lg sm:text-xl font-bold tracking-tight text-[#29254a]">StudyQuest</span>
+            <span id="level-badge" class="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#f1edff] text-[#7657e8]">Lvl 1</span>
+          </div>
+          <div class="text-[11px] text-[#77738f] font-medium leading-tight">Turn your homework into an adventure.</div>
+          <div class="w-24 sm:w-28 h-2 bg-[#eeeaf8] rounded-full overflow-hidden mt-0.5" title="XP Progress">
+            <div id="xp-bar-fill" class="h-full rounded-full transition-all duration-300" style="width: 0%; background: linear-gradient(90deg, #7657e8, #ff83b5);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Screen-Time Wallet Banner Pill -->
+      <div id="screentime-pill" class="flex items-center gap-2.5 sm:gap-3 px-3.5 sm:px-4 py-1.5 rounded-2xl text-white shadow-md transition-all"
+           style="background: linear-gradient(100deg, #6f55df, #9878f5);">
+        <div class="flex items-center gap-1.5">
+          <span class="text-lg">📺</span>
+          <div class="leading-tight">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-white/85" id="screentime-status-label">Screen-Time Wallet</div>
+            <div class="font-display text-base sm:text-lg font-bold text-white tabular-nums" id="screentime-display">20:00</div>
+          </div>
+        </div>
+        <button id="toggle-screentime-btn" type="button"
+                class="btn-3d px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm bg-white text-[#6f55df] border-b-2 border-[#ddd6fe] whitespace-nowrap">
+          Use Now
+        </button>
+      </div>
+
+      <!-- Gamified Counters -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <div class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#fff8e6] border border-[#ffe6a3] text-[#a17200] font-bold text-xs sm:text-sm" title="Study Streak">
+          <span>🔥</span><span id="stat-streak">0</span>
+        </div>
+        <div class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#f1edff] border border-[#dfd6ff] text-[#7657e8] font-bold text-xs sm:text-sm" title="Gems">
+          <span>💎</span><span id="stat-gems">0</span>
+        </div>
+        <div class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#fff0f6] border border-[#ffd6e7] text-[#c34c83] font-bold text-xs sm:text-sm" title="Hearts">
+          <span>❤️</span><span id="stat-hearts">5</span><span class="opacity-60 text-xs">/5</span>
+        </div>
+        <div class="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#e5f9ef] border border-[#c6f0dc] text-[#23865a] font-bold text-xs sm:text-sm" title="Total XP">
+          <span>⭐</span><span id="stat-xp">0</span><span> XP</span>
+        </div>
+        <button id="sound-toggle-btn" type="button" title="Toggle Sound Effects"
+                class="p-2 rounded-xl border border-[#e7e3f5] bg-[#fcfbff] hover:bg-[#f1edff] text-[#29254a] transition">
+          <i data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-6xl mx-auto px-3 sm:px-6 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <button type="button" data-tab="quests" class="nav-tab px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap flex items-center gap-1.5 transition">
+        <span>⚔️</span><span>Quests &amp; Timer</span>
+      </button>
+      <button type="button" data-tab="flashcards" class="nav-tab px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap flex items-center gap-1.5 transition">
+        <span>🃏</span><span>Flashcards</span>
+      </button>
+      <button type="button" data-tab="games" class="nav-tab px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap flex items-center gap-1.5 transition">
+        <span>🎮</span><span>Study Games</span>
+      </button>
+      <button type="button" data-tab="rewards" class="nav-tab px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap flex items-center gap-1.5 transition">
+        <span>🎁</span><span>Rewards &amp; Badges</span>
+      </button>
+      <button type="button" data-tab="wheel" class="nav-tab px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap flex items-center gap-1.5 transition relative">
+        <span>🎡</span><span>Wheels</span>
+        <span id="wheel-badge" class="hidden ml-1 px-1.5 py-0.5 text-[10px] font-extrabold rounded-full bg-[#ff83b5] text-white">0</span>
+      </button>
+      <button type="button" data-tab="music" class="nav-tab px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap flex items-center gap-1.5 transition">
+        <span>🎧</span><span>Soundtrack</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Active Penalty Alert Strip -->
+  <div id="active-penalty-bar" class="hidden text-white px-4 py-2 text-center text-xs sm:text-sm font-bold shadow"
+       style="background: linear-gradient(90deg, #c34c83, #7657e8);">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-center gap-3">
+      <span id="active-penalty-text">⚠️ You have a pending consequence!</span>
+      <button id="goto-penalty-btn" type="button" class="px-3 py-1 rounded-lg bg-white text-[#7657e8] font-extrabold text-xs hover:bg-[#f1edff] transition">
+        Go Clear Penalty →
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 space-y-6">
+
+    <!-- ==================== TAB 1: QUESTS & TIMER ==================== -->
+    <section id="tab-quests" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Left: Focus Countdown Timer -->
+      <div class="lg:col-span-5 space-y-5">
+        <div class="card-sq p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="font-display text-xl font-bold text-[#29254a]">⏳ Focus Countdown</h2>
+              <p class="text-xs text-[#77738f] font-medium">Finish early for bonus gems &amp; screen time!</p>
+            </div>
+            <span id="timer-subject-pill" class="px-2.5 py-1 rounded-lg bg-[#f1edff] text-[#7657e8] font-bold text-xs">Math</span>
+          </div>
+
+          <!-- Subject & Quest Name -->
+          <div class="grid grid-cols-3 gap-2 mb-4">
+            <select id="timer-subject" class="col-span-1 px-2.5 py-2 rounded-xl border border-[#e7e3f5] text-xs sm:text-sm font-bold bg-[#fcfbff] focus:border-[#a28df4] outline-none">
+              <option value="Math">📐 Math</option>
+              <option value="Science">🔬 Science</option>
+              <option value="ELA">📚 ELA</option>
+              <option value="History">🏛️ History</option>
+              <option value="Coding">💻 Coding</option>
+            </select>
+            <input id="timer-quest-name" type="text" placeholder="What are you studying?"
+                   class="col-span-2 px-3 py-2 rounded-xl border border-[#e7e3f5] text-xs sm:text-sm font-medium bg-[#fcfbff] focus:border-[#a28df4] outline-none" />
+          </div>
+
+          <!-- Clock Display -->
+          <div class="relative flex flex-col items-center justify-center py-6 px-4 rounded-2xl bg-[#faf8ff] border border-[#eeeaf8] mb-4">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-[#77738f]">Time Left</div>
+            <div id="timer-display" class="font-display text-5xl sm:text-6xl font-bold tracking-tight text-[#29254a] tabular-nums my-1">25:00</div>
+            <div id="timer-subtext" class="text-xs font-semibold text-[#77738f]">Ready to start quest</div>
+            <div class="w-full h-2.5 bg-[#eeeaf8] rounded-full overflow-hidden mt-4">
+              <div id="timer-progress-bar" class="h-full transition-all duration-500 rounded-full" style="width: 100%; background: linear-gradient(90deg, #7a5be8, #ff91bd);"></div>
+            </div>
+          </div>
+
+          <!-- Preset Minutes -->
+          <div class="flex items-center justify-between gap-1.5 mb-4">
+            <button type="button" data-mins="10" class="preset-min-btn flex-1 py-1.5 rounded-xl border border-[#e7e3f5] bg-[#fcfbff] font-bold text-xs hover:border-[#7657e8] transition">10m</button>
+            <button type="button" data-mins="15" class="preset-min-btn flex-1 py-1.5 rounded-xl border border-[#e7e3f5] bg-[#fcfbff] font-bold text-xs hover:border-[#7657e8] transition">15m</button>
+            <button type="button" data-mins="25" class="preset-min-btn flex-1 py-1.5 rounded-xl border-2 border-[#7657e8] bg-[#f1edff] text-[#7657e8] font-bold text-xs transition">25m</button>
+            <button type="button" data-mins="45" class="preset-min-btn flex-1 py-1.5 rounded-xl border border-[#e7e3f5] bg-[#fcfbff] font-bold text-xs hover:border-[#7657e8] transition">45m</button>
+            <div class="flex items-center gap-1">
+              <input id="custom-mins-input" type="number" min="1" max="180" value="25" aria-label="Custom minutes"
+                     class="w-14 px-2 py-1.5 rounded-xl border border-[#e7e3f5] bg-[#fcfbff] text-xs font-bold text-center outline-none focus:border-[#a28df4]" />
+              <button id="set-custom-mins-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-[#f1edff] text-[#7657e8] hover:brightness-95 font-bold text-xs">Set</button>
+            </div>
+          </div>
+
+          <!-- Timer Controls -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="timer-start-btn" type="button"
+                    class="btn-3d py-3 rounded-2xl font-display font-bold text-base text-white bg-[#7657e8] border-b-4 border-[#5b3dd1]">
+              ▶ Start Quest
+            </button>
+            <button id="timer-finish-early-btn" type="button" disabled
+                    class="btn-3d py-3 rounded-2xl font-display font-bold text-base text-[#29254a] bg-[#ffd66b] border-b-4 border-[#e5b334]">
+              ⚡ Finished Early!
+            </button>
+          </div>
+          <div class="flex items-center justify-between mt-2.5">
+            <button id="timer-reset-btn" type="button" class="text-xs font-bold text-[#77738f] hover:text-[#29254a] px-2 py-1">↻ Reset Timer</button>
+            <button id="timer-test-timeout-btn" type="button" class="text-xs font-bold text-[#c34c83] hover:underline px-2 py-1" title="Simulate running out of time">⏱️ Simulate Time Out</button>
+          </div>
+        </div>
+
+        <!-- Mascot Encouragement Bubble -->
+        <div class="card-sq p-4 flex items-center gap-3" style="background: linear-gradient(135deg, #f1edff, #fff0f6);">
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center text-white text-2xl shadow-sm shrink-0" style="background: linear-gradient(135deg, #7657e8, #ff83b5);">✨</div>
+          <p id="mascot-tip" class="text-xs sm:text-sm font-semibold text-[#29254a] leading-snug">
+            "Set a due date on every quest so StudyQuest tracks your countdown! Finish early for extra screen time &amp; gems!"
+          </p>
+        </div>
+      </div>
+
+      <!-- Right: Built-in Homework To-Do Quests -->
+      <div class="lg:col-span-7">
+        <div class="card-sq p-5 sm:p-6 h-full flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="font-display text-xl font-bold text-[#29254a]">🗺️ Homework Quests</h2>
+              <p class="text-xs text-[#77738f] font-medium">Accomplish a quest = auto-opens Reset &amp; Reward Wheel! Missing or overdue = auto-opens Penalty Wheel!</p>
+            </div>
+            <div class="flex items-center gap-1 bg-[#f1edff] p-1 rounded-xl">
+              <button type="button" data-todo-filter="active" class="todo-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white shadow-sm text-[#7657e8]">Active</button>
+              <button type="button" data-todo-filter="completed" class="todo-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold text-[#77738f]">Done</button>
+              <button type="button" data-todo-filter="missing" class="todo-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold text-[#c34c83]">Missing</button>
+            </div>
+          </div>
+
+          <!-- Add Task Form with Due Date Countdown -->
+          <form id="add-todo-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-4 p-3 rounded-2xl bg-[#faf8ff] border border-[#e7e3f5]">
+            <input id="todo-title-input" type="text" required placeholder="Add homework quest (e.g. Finish maths worksheet)..."
+                   class="sm:col-span-5 px-3 py-2 rounded-xl border border-[#e7e3f5] bg-white text-xs sm:text-sm font-medium outline-none focus:border-[#a28df4]" />
+            <select id="todo-subject-input" class="sm:col-span-2 px-2 py-2 rounded-xl border border-[#e7e3f5] bg-white text-xs font-bold outline-none">
+              <option value="Math">Math</option>
+              <option value="Science">Science</option>
+              <option value="ELA">ELA</option>
+              <option value="History">History</option>
+              <option value="Other">Other</option>
+            </select>
+            <select id="todo-reward-input" class="sm:col-span-3 px-2 py-2 rounded-xl border border-[#e7e3f5] bg-white text-xs font-bold outline-none">
+              <option value="15,5">+15 💎 &amp; +5m 📺</option>
+              <option value="25,10">+25 💎 &amp; +10m 📺</option>
+              <option value="40,15">+40 💎 &amp; +15m 📺</option>
+            </select>
+            <button type="submit" class="btn-3d sm:col-span-2 py-2 px-3 rounded-xl bg-[#7657e8] border-b-4 border-[#5b3dd1] text-white font-bold text-xs sm:text-sm">
+              + Add
+            </button>
+            <div class="sm:col-span-12 flex flex-wrap items-center gap-2 pt-2 border-t border-[#eeeaf8]">
+              <label for="todo-due-input" class="text-[11px] font-bold text-[#77738f]">⏰ Due date:</label>
+              <input id="todo-due-input" type="datetime-local"
+                     class="px-2.5 py-1.5 rounded-xl border border-[#e7e3f5] bg-white text-xs font-bold text-[#29254a] outline-none focus:border-[#a28df4]" />
+              <div class="flex items-center gap-1">
+                <button type="button" data-due-mins="1" class="due-preset-btn px-2 py-1 rounded-lg bg-white border border-[#e7e3f5] hover:border-[#7657e8] text-[11px] font-bold text-[#7657e8]">+1m</button>
+                <button type="button" data-due-mins="30" class="due-preset-btn px-2 py-1 rounded-lg bg-white border border-[#e7e3f5] hover:border-[#7657e8] text-[11px] font-bold text-[#7657e8]">+30m</button>
+                <button type="button" data-due-mins="120" class="due-preset-btn px-2 py-1 rounded-lg bg-white border border-[#e7e3f5] hover:border-[#7657e8] text-[11px] font-bold text-[#7657e8]">+2h</button>
+                <button type="button" data-due-mins="1440" class="due-preset-btn px-2 py-1 rounded-lg bg-white border border-[#e7e3f5] hover:border-[#7657e8] text-[11px] font-bold text-[#7657e8]">+1d</button>
+              </div>
+              <span class="text-[11px] text-[#77738f] font-medium ml-auto">Auto-detects if undone at 00:00!</span>
+            </div>
+          </form>
+
+          <!-- Task List -->
+          <div id="todo-list" class="space-y-2.5 flex-1 overflow-y-auto max-h-[460px] pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CUSTOM FLASHCARDS ==================== -->
+    <section id="tab-flashcards" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-4 space-y-4">
+          <div class="card-sq p-5">
+            <h2 class="font-display text-xl font-bold text-[#29254a] mb-3">📚 Flashcard Decks</h2>
+            <div id="deck-list" class="space-y-2 mb-4"></div>
+            <form id="add-deck-form" class="flex gap-2 pt-3 border-t border-[#eeeaf8]">
+              <input id="new-deck-name" type="text" required placeholder="New deck name..."
+                     class="flex-1 px-3 py-2 rounded-xl border border-[#e7e3f5] bg-[#fcfbff] text-xs sm:text-sm font-medium outline-none focus:border-[#a28df4]" />
+              <button type="submit" class="btn-3d px-3 py-2 rounded-xl bg-[#7657e8] border-b-4 border-[#5b3dd1] text-white font-bold text-xs">+ Deck</button>
+            </form>
+          </div>
+
+          <div class="card-sq p-5">
+            <h3 class="font-display text-base font-bold text-[#29254a] mb-2">✏️ Flashcard Studio</h3>
+            <form id="add-card-form" class="space-y-2.5">
+              <input id="card-front-input" type="text" required placeholder="Question or term"
+                     class="w-full px-3 py-2 rounded-xl border border-[#e7e3f5] bg-[#fcfbff] text-xs sm:text-sm font-medium outline-none focus:border-[#a28df4]" />
+              <input id="card-back-input" type="text" required placeholder="Answer or definition"
+                     class="w-full px-3 py-2 rounded-xl border border-[#e7e3f5] bg-[#fcfbff] text-xs sm:text-sm font-medium outline-none focus:border-[#a28df4]" />
+              <button type="submit" class="btn-3d w-full py-2.5 rounded-xl bg-[#7657e8] border-b-4 border-[#5b3dd1] text-white font-bold text-sm">
+                + Create Flashcard
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8">
+          <div class="card-sq p-5 sm:p-6 flex flex-col items-center">
+            <div class="w-full flex items-center justify-between mb-4">
+              <div>
+                <h2 id="active-deck-title" class="font-display text-xl font-bold text-[#29254a]">7th Grade Math</h2>
+                <p id="flashcard-counter" class="text-xs font-bold text-[#77738f]">Card 1 of 4</p>
+              </div>
+              <button id="shuffle-deck-btn" type="button" class="px-3 py-1.5 rounded-xl border border-[#e7e3f5] bg-[#f1edff] text-[#7657e8] hover:brightness-95 font-bold text-xs">
+                🔀 Shuffle
+              </button>
+            </div>
+
+            <!-- 3D Flip Card -->
+            <div id="flashcard-stage" class="w-full max-w-lg h-64 sm:h-72 perspective-1000 cursor-pointer mb-5">
+              <div id="flashcard-inner" class="flip-inner">
+                <div class="flip-face rounded-3xl border border-[#e7e3f5] border-b-4 p-6 flex flex-col items-center justify-center text-center shadow-sm"
+                     style="background: linear-gradient(135deg, #f0ebff, #fff0f7);">
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#7657e8] mb-2">Question (Tap to flip)</span>
+                  <p id="flashcard-front-text" class="font-display text-xl sm:text-2xl font-bold text-[#29254a]"></p>
+                </div>
+                <div class="flip-face flip-back rounded-3xl border border-[#c6f0dc] border-b-4 p-6 flex flex-col items-center justify-center text-center shadow-sm"
+                     style="background: linear-gradient(135deg, #e5f9ef, #f8f7ff);">
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#23865a] mb-2">Answer</span>
+                  <p id="flashcard-back-text" class="font-display text-xl sm:text-2xl font-bold text-[#1d5e41]"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Study Actions -->
+            <div class="w-full max-w-lg grid grid-cols-2 gap-3 mb-4">
+              <button id="fc-missed-btn" type="button"
+                      class="btn-3d py-3 rounded-2xl bg-[#fff0f6] border border-[#ffd6e7] border-b-4 text-[#c34c83] font-display font-bold text-sm sm:text-base">
+                😅 Missed It (-1 ❤️)
+              </button>
+              <button id="fc-gotit-btn" type="button"
+                      class="btn-3d py-3 rounded-2xl bg-[#e5f9ef] border border-[#b9ecd4] border-b-4 text-[#23865a] font-display font-bold text-sm sm:text-base">
+                🎉 Got It! (+5 💎)
+              </button>
+            </div>
+
+            <div class="flex items-center gap-4">
+              <button id="fc-prev-btn" type="button" class="px-4 py-2 rounded-xl bg-[#f1edff] text-[#7657e8] font-bold text-xs hover:brightness-95">← Previous</button>
+              <button id="fc-flip-btn" type="button" class="px-4 py-2 rounded-xl bg-[#fff0f6] text-[#c34c83] font-bold text-xs hover:brightness-95">↻ Flip Card</button>
+              <button id="fc-next-btn" type="button" class="px-4 py-2 rounded-xl bg-[#f1edff] text-[#7657e8] font-bold text-xs hover:brightness-95">Next →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: STUDY GAMES ==================== -->
+    <section id="tab-games" class="tab-panel hidden space-y-5">
+      <div class="card-sq p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="font-display text-2xl font-bold text-[#29254a]">🎮 Study Arcade</h2>
+            <p class="text-xs sm:text-sm text-[#77738f] font-medium">Win games using your flashcard decks for Gems &amp; Screen Time. Mistakes cost hearts!</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="game-deck-select" class="text-xs font-bold text-[#77738f]">Deck:</label>
+            <select id="game-deck-select" class="px-3 py-2 rounded-xl border border-[#e7e3f5] text-xs sm:text-sm font-bold bg-[#fcfbff] outline-none focus:border-[#a28df4]"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+          <button id="select-quiz-game-btn" type="button"
+                  class="btn-3d p-4 rounded-2xl border-2 border-[#7657e8] border-b-4 bg-[#f1edff] text-left flex items-center gap-3">
+            <span class="text-3xl">⚡</span>
+            <div>
+              <div class="font-display font-bold text-base text-[#29254a]">Quiz Blitz</div>
+              <div class="text-xs text-[#7657e8] font-medium">Beat the 12s clock! +8 💎 per right answer.</div>
+            </div>
+          </button>
+          <button id="select-memory-game-btn" type="button"
+                  class="btn-3d p-4 rounded-2xl border border-[#e7e3f5] border-b-4 bg-[#fcfbff] text-left flex items-center gap-3 hover:border-[#ff83b5]">
+            <span class="text-3xl">🧠</span>
+            <div>
+              <div class="font-display font-bold text-base text-[#29254a]">Memory Pair Match</div>
+              <div class="text-xs text-[#77738f] font-medium">Match terms &amp; answers! +25 💎 &amp; +5m 📺</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Game 1: Quiz Blitz -->
+        <div id="quiz-game-area" class="p-5 rounded-3xl bg-[#faf8ff] border border-[#e7e3f5]">
+          <div id="quiz-start-screen" class="text-center py-8 space-y-3">
+            <div class="text-4xl">⚡</div>
+            <h3 class="font-display text-xl font-bold text-[#29254a]">Ready for Quiz Blitz?</h3>
+            <p class="text-xs sm:text-sm text-[#77738f] max-w-md mx-auto">Answer fast to build a combo! Wrong answers cost 1 ❤️ (or 10 Jumping Jacks if you run out).</p>
+            <button id="start-quiz-btn" type="button" class="btn-3d px-6 py-3 rounded-2xl bg-[#7657e8] border-b-4 border-[#5b3dd1] text-white font-display font-bold text-base">
+              Start Quiz Blitz!
+            </button>
+          </div>
+          <div id="quiz-play-screen" class="hidden space-y-4">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span id="quiz-progress" class="text-[#7657e8]">Question 1/5</span>
+              <span id="quiz-score" class="text-[#23865a]">Score: 0 | Combo: 0x</span>
+              <span id="quiz-timer" class="px-2.5 py-1 rounded-lg bg-[#fff8e6] text-[#a17200] tabular-nums">12s</span>
+            </div>
+            <div class="p-5 rounded-2xl bg-white border border-[#e7e3f5] text-center">
+              <p id="quiz-question" class="font-display text-lg sm:text-xl font-bold text-[#29254a]"></p>
+            </div>
+            <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            <p id="quiz-feedback" class="text-center text-sm font-bold min-h-[24px]"></p>
+          </div>
+        </div>
+
+        <!-- Game 2: Memory Pair Match -->
+        <div id="memory-game-area" class="hidden p-5 rounded-3xl bg-[#fff0f6]/40 border border-[#ffd6e7]">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="text-xs sm:text-sm font-bold text-[#29254a]">
+              Pairs Found: <span id="memory-pairs-found">0</span>/<span id="memory-pairs-total">4</span> • Moves: <span id="memory-moves">0</span>
+            </div>
+            <button id="restart-memory-btn" type="button" class="btn-3d px-4 py-1.5 rounded-xl bg-[#7657e8] border-b-4 border-[#5b3dd1] text-white font-bold text-xs">
+              ↻ New Board
+            </button>
+          </div>
+          <div id="memory-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: REWARDS & BADGES ==================== -->
+    <section id="tab-rewards" class="tab-panel hidden space-y-6">
+      <div class="card-sq p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-display text-2xl font-bold text-[#29254a]">🎁 Reward Shop</h2>
+            <p class="text-xs sm:text-sm text-[#77738f] font-medium">Spend your earned Gems on real-life breaks, snacks, and screen time!</p>
+          </div>
+          <div class="px-4 py-2 rounded-2xl bg-[#f1edff] border border-[#dfd6ff] font-display font-bold text-[#7657e8]">
+            💎 <span id="shop-gems-balance">120</span> Gems Available
+          </div>
+        </div>
+
+        <div id="rewards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 mb-5"></div>
+
+        <!-- Add Custom Real-Life Reward -->
+        <form id="add-reward-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2 p-3 rounded-2xl bg-[#faf8ff] border border-[#e7e3f5]">
+          <input id="reward-emoji-input" type="text" maxlength="4" value="🍕" aria-label="Emoji"
+                 class="sm:col-span-1 px-2 py-2 rounded-xl border border-[#e7e3f5] bg-white text-center text-base outline-none" />
+          <input id="reward-name-input" type="text" required placeholder="Add custom reward (e.g. 20m Video Games, Boba Tea)..."
+                 class="sm:col-span-6 px-3 py-2 rounded-xl border border-[#e7e3f5] bg-white text-xs sm:text-sm font-medium outline-none focus:border-[#a28df4]" />
+          <input id="reward-cost-input" type="number" min="5" max="500" value="35" required placeholder="Gems"
+                 class="sm:col-span-3 px-3 py-2 rounded-xl border border-[#e7e3f5] bg-white text-xs sm:text-sm font-bold outline-none" />
+          <button type="submit" class="btn-3d sm:col-span-2 py-2 px-3 rounded-xl bg-[#ffd66b] border-b-4 border-[#e5b334] text-[#29254a] font-bold text-xs sm:text-sm">
+            + Reward
+          </button>
+        </form>
+
+        <!-- Claimed Rewards History -->
+        <div class="mt-5 pt-4 border-t border-[#eeeaf8]">
+          <h3 class="font-display text-sm font-bold text-[#29254a] mb-2">🧾 Recently Claimed Rewards</h3>
+          <div id="claimed-rewards-list" class="flex flex-wrap gap-2 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Achievements / Badges -->
+      <div class="card-sq p-5 sm:p-6">
+        <h2 class="font-display text-xl font-bold text-[#29254a] mb-1">🏆 Achievements &amp; Badges</h2>
+        <p class="text-xs text-[#77738f] font-medium mb-4">Unlock badges by finishing early, completing quests, and staying hydrated!</p>
+        <div id="awards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SEPARATE PENALTY & RESET/REWARD WHEELS ==================== -->
+    <section id="tab-wheel" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- LEFT: SEPARATE PENALTY WHEEL -->
+        <div id="penalty-wheel-card" class="card-sq p-5 sm:p-6 flex flex-col items-center border-2 border-[#ffd6e7] transition-all">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase bg-[#fff0f6] text-[#c34c83] border border-[#ffd6e7]">Missing / Overdue</span>
+          </div>
+          <h2 class="font-display text-2xl font-bold text-[#c34c83] mb-1">⚠️ Penalty Wheel</h2>
+          <p id="penalty-wheel-subtitle" class="text-xs sm:text-sm text-[#77738f] font-medium text-center mb-4">
+            Opens automatically when a quest goes missing or time runs out. Spin for your consequence!
+          </p>
+
+          <div class="relative flex items-center justify-center my-2">
+            <div class="absolute -top-3 z-10 text-3xl drop-shadow">🔻</div>
+            <canvas id="penalty-wheel-canvas" width="300" height="300" class="max-w-full rounded-full shadow-lg border-4 border-[#29254a]"></canvas>
+          </div>
+
+          <button id="spin-penalty-wheel-btn" type="button"
+                  class="btn-3d mt-5 px-7 py-3 rounded-2xl bg-[#ff83b5] border-b-4 border-[#df5c93] text-white font-display font-bold text-base sm:text-lg">
+            ⚠️ SPIN PENALTY WHEEL!
+          </button>
+
+          <div id="penalty-result-box" class="hidden mt-4 w-full p-4 rounded-2xl bg-[#fff0f6] border border-[#ffd6e7] text-center">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#c34c83]">Penalty Result</div>
+            <div id="penalty-result-text" class="font-display text-xl font-bold text-[#29254a] mt-1"></div>
+          </div>
+
+          <div class="w-full mt-5 pt-4 border-t border-[#eeeaf8]">
+            <h3 class="font-display text-base font-bold text-[#29254a] mb-1">💪 Active Consequences to Clear</h3>
+            <p class="text-xs text-[#77738f] mb-2.5">Complete push-ups, jumping jacks, or squats to clear your record.</p>
+            <div id="pending-penalties-list" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT: SEPARATE RESET & REWARD WHEEL -->
+        <div id="reward-wheel-card" class="card-sq p-5 sm:p-6 flex flex-col items-center border-2 border-[#dfd6ff] transition-all">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase bg-[#e5f9ef] text-[#23865a] border border-[#c6f0dc]">Quest Accomplished!</span>
+          </div>
+          <h2 class="font-display text-2xl font-bold text-[#7657e8] mb-1">🎁 Reset &amp; Reward Wheel</h2>
+          <p id="reward-wheel-subtitle" class="text-xs sm:text-sm text-[#77738f] font-medium text-center mb-4">
+            Opens automatically as soon as you accomplish a quest! Spin for a fresh reset &amp; a brand-new reward!
+          </p>
+
+          <div class="relative flex items-center justify-center my-2">
+            <div class="absolute -top-3 z-10 text-3xl drop-shadow">🔻</div>
+            <canvas id="reward-wheel-canvas" width="300" height="300" class="max-w-full rounded-full shadow-lg border-4 border-[#7657e8]"></canvas>
+          </div>
+
+          <button id="spin-reward-wheel-btn" type="button"
+                  class="btn-3d mt-5 px-7 py-3 rounded-2xl bg-[#7657e8] border-b-4 border-[#5b3dd1] text-white font-display font-bold text-base sm:text-lg">
+            ✨ SPIN FOR NEW REWARD!
+          </button>
+
+          <div id="reward-result-box" class="hidden mt-4 w-full p-4 rounded-2xl bg-[#e5f9ef] border border-[#c6f0dc] text-center">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#23865a]">New Reward Unlocked!</div>
+            <div id="reward-result-text" class="font-display text-xl font-bold text-[#29254a] mt-1"></div>
+          </div>
+
+          <div class="w-full mt-5 pt-4 border-t border-[#eeeaf8]">
+            <h3 class="font-display text-base font-bold text-[#29254a] mb-2">❤️ Out of Hearts Recovery</h3>
+            <p class="text-xs text-[#77738f] mb-2.5">Need hearts back after mistakes in flashcards or games?</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="recover-exercise-btn" type="button" class="btn-3d py-2.5 px-3 rounded-xl bg-[#e5f9ef] border border-[#b9ecd4] border-b-4 text-[#23865a] font-bold text-xs">
+                🤸 10 Jumping Jacks (+5 ❤️)
+              </button>
+              <button id="recover-gems-btn" type="button" class="btn-3d py-2.5 px-3 rounded-xl bg-[#ffd66b] border-b-4 border-[#e5b334] text-[#29254a] font-bold text-xs">
+                💎 Pay 15 Gems (+5 ❤️)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: STUDY SOUNDTRACK ==================== -->
+    <section id="tab-music" class="tab-panel hidden space-y-5">
+      <div class="card-sq p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-display text-2xl font-bold text-[#29254a]">🎧 Study Soundtrack</h2>
+            <p class="text-xs sm:text-sm text-[#77738f] font-medium">Built-in focus beats &amp; ambience — plus quick YouTube mood search &amp; saved playlists!</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-[#77738f]">Volume</span>
+            <input id="music-volume-slider" type="range" min="0" max="100" value="55" class="w-24 accent-[#7657e8]" />
+          </div>
+        </div>
+
+        <div id="playlists-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6"></div>
+
+        <!-- Quick Mood Search (from ChatGPT's Study Soundtrack) -->
+        <div class="p-4 rounded-2xl bg-[#faf8ff] border border-[#e7e3f5] mb-5">
+          <h3 class="font-display text-base font-bold text-[#29254a] mb-2">🔍 Find Playlist Ideas on YouTube</h3>
+          <div class="flex flex-wrap gap-2">
+            <select id="music-mood-select" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-[#e7e3f5] bg-white text-xs sm:text-sm font-bold outline-none focus:border-[#a28df4]">
+              <option value="lofi study beats">🌙 Calm focus · lo-fi study beats</option>
+              <option value="instrumental video game music">🎮 Game mode · instrumental game music</option>
+              <option value="upbeat pop playlist clean">✨ Energy boost · upbeat pop</option>
+              <option value="rain sounds study">🌧️ Rainy library · rain sounds</option>
+            </select>
+            <button id="music-search-btn" type="button" class="btn-3d px-4 py-2 rounded-xl bg-[#f1edff] text-[#7657e8] font-bold text-xs sm:text-sm">
+              Find Playlist Ideas ↗
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom Music App Playlist Links -->
+        <div class="pt-4 border-t border-[#eeeaf8]">
+          <h3 class="font-display text-base font-bold text-[#29254a] mb-2">🔗 Your Saved Music App Playlists (Spotify / YouTube / Apple)</h3>
+          <form id="add-playlist-link-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-3">
+            <input id="playlist-link-name" type="text" required placeholder="Playlist name (e.g. Nintendo Study Mix)"
+                   class="sm:col-span-5 px-3 py-2 rounded-xl border border-[#e7e3f5] bg-[#fcfbff] text-xs sm:text-sm font-medium outline-none focus:border-[#a28df4]" />
+            <input id="playlist-link-url" type="url" required placeholder="https://open.spotify.com/..."
+                   class="sm:col-span-5 px-3 py-2 rounded-xl border border-[#e7e3f5] bg-[#fcfbff] text-xs sm:text-sm font-medium outline-none focus:border-[#a28df4]" />
+            <button type="submit" class="btn-3d sm:col-span-2 py-2 px-3 rounded-xl bg-[#7657e8] border-b-4 border-[#5b3dd1] text-white font-bold text-xs">
+              + Save Link
+            </button>
+          </form>
+          <div id="saved-playlist-links" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PERSISTENT BOTTOM MINI MUSIC PLAYER -->
+  <footer class="fixed bottom-0 inset-x-0 z-40 bg-[#29254a] text-white border-t border-[#403970] px-3 sm:px-6 py-2.5">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span id="mini-player-emoji" class="text-2xl shrink-0">🎧</span>
+        <div class="min-w-0">
+          <div id="mini-player-track" class="font-bold text-xs sm:text-sm truncate">Lo-Fi Homework Beats — Midnight Desk</div>
+          <div id="mini-player-status" class="text-[11px] text-white/70">Paused • Built-in Study Synth</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="mini-prev-btn" type="button" class="p-2 rounded-xl bg-[#3c366b] hover:bg-[#4c4582] text-xs font-bold" title="Previous Track">⏮</button>
+        <button id="mini-play-btn" type="button" class="px-4 py-1.5 rounded-xl bg-[#7657e8] hover:brightness-110 text-white font-bold text-xs sm:text-sm">▶ Play</button>
+        <button id="mini-next-btn" type="button" class="p-2 rounded-xl bg-[#3c366b] hover:bg-[#4c4582] text-xs font-bold" title="Next Track">⏭</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- IN-PAGE MODAL -->
+  <div id="app-modal" class="hidden fixed inset-0 z-50 bg-[#29254a]/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-sq max-w-md w-full p-6 text-center space-y-4">
+      <div id="modal-emoji" class="text-5xl">🎉</div>
+      <h3 id="modal-title" class="font-display text-2xl font-bold text-[#29254a]">Quest Complete!</h3>
+      <p id="modal-body" class="text-sm text-[#77738f] font-medium"></p>
+      <div id="modal-actions" class="flex flex-col sm:flex-row gap-2 justify-center pt-2"></div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed top-24 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'studyquest_merged_v2';
+
+      const defaultState = {
+        gems: 0,
+        xp: 0,
+        streak: 0,
+        hearts: 5,
+        screentimeSeconds: 20 * 60,
+        screentimeActive: false,
+        soundEnabled: true,
+        stats: {
+          earlyFinishes: 0,
+          tasksCompleted: 0,
+          wheelSpins: 0,
+          waterBreaks: 0,
+          flashcardsCorrect: 0,
+          gamesWon: 0
+        },
+        todos: [],
+        decks: [
+          {
+            id: 'd1',
+            name: '7th Grade Math',
+            cards: [
+              { id: 'c1', front: 'Solve for x: 3x + 5 = 20', back: 'x = 5' },
+              { id: 'c2', front: 'Area of a triangle formula', back: 'A = (1/2) × base × height' },
+              { id: 'c3', front: 'What is 25% of 80?', back: '20' },
+              { id: 'c4', front: 'Sum of angles in a triangle', back: '180 degrees' }
+            ]
+          },
+          {
+            id: 'd2',
+            name: 'Life Science',
+            cards: [
+              { id: 'c5', front: 'Powerhouse of the cell', back: 'Mitochondria' },
+              { id: 'c6', front: 'Process plants use to make food', back: 'Photosynthesis' },
+              { id: 'c7', front: 'Organelle that stores DNA', back: 'Nucleus' },
+              { id: 'c8', front: 'Gas plants take in for photosynthesis', back: 'Carbon Dioxide (CO2)' }
+            ]
+          },
+          {
+            id: 'd3',
+            name: 'World History',
+            cards: [
+              { id: 'c9', front: 'Two rivers of Mesopotamia', back: 'Tigris and Euphrates' },
+              { id: 'c10', front: 'Ancient Egyptian writing system', back: 'Hieroglyphics' },
+              { id: 'c11', front: 'First written law code in Babylon', back: 'Code of Hammurabi' },
+              { id: 'c12', front: 'Longest river in Africa', back: 'Nile River' }
+            ]
+          }
+        ],
+        rewards: [
+          { id: 'r1', emoji: '🥤', name: 'Water & Stretch Break', cost: 5, extraScreentime: 0, isWater: true },
+          { id: 'r2', emoji: '🍓', name: 'Healthy Snack Break', cost: 15, extraScreentime: 0 },
+          { id: 'r3', emoji: '📱', name: '+10 Min Extra Screen Time', cost: 25, extraScreentime: 10 },
+          { id: 'r4', emoji: '🍪', name: 'Sweet Treat / Cookie', cost: 30, extraScreentime: 0 },
+          { id: 'r5', emoji: '🌿', name: '15 Min Free Time', cost: 40, extraScreentime: 15 },
+          { id: 'r6', emoji: '🎬', name: 'Movie / Show Episode Pass', cost: 75, extraScreentime: 30 }
+        ],
+        claimedRewards: [],
+        pendingPenalties: [],
+        savedPlaylistLinks: [
+          { id: 'pl1', name: 'Lo-Fi Girl Study Beats', url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk' }
+        ]
+      };
+
+      let state = loadState();
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return Object.assign({}, defaultState, parsed, {
+              stats: Object.assign({}, defaultState.stats, parsed.stats || {})
+            });
+          }
+        } catch (e) { /* sandbox safe */ }
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) { /* sandbox safe */ }
+      }
+
+      // ==================== WEB AUDIO ENGINE ====================
+      let audioCtx = null;
+      let musicInterval = null;
+      let rainNode = null;
+      let rainGain = null;
+      let currentPlaylistIdx = 0;
+      let currentTrackIdx = 0;
+      let isMusicPlaying = false;
+      let musicVolume = 0.55;
+
+      const playlists = [
+        {
+          id: 'lofi',
+          emoji: '🌙',
+          name: 'Lo-Fi Study Beats',
+          desc: 'Calm focus chords for math & reading',
+          color: 'bg-[#f1edff] border-[#dfd6ff]',
+          tracks: ['Midnight Desk', 'Pencil & Paper', 'Rainy Window Lo-Fi'],
+          notes: [261.63, 329.63, 392.00, 493.88, 349.23, 440.00],
+          tempo: 650,
+          wave: 'triangle'
+        },
+        {
+          id: 'classical',
+          emoji: '🎹',
+          name: 'Classical Brain Boost',
+          desc: 'Gentle piano-style arpeggios',
+          color: 'bg-[#fff8e6] border-[#ffe6a3]',
+          tracks: ['Mozart Focus', 'Golden Ratio', 'Calm Sonata'],
+          notes: [293.66, 369.99, 440.00, 587.33, 440.00, 369.99],
+          tempo: 480,
+          wave: 'sine'
+        },
+        {
+          id: 'rain',
+          emoji: '🌧️',
+          name: 'Rainy Library Ambience',
+          desc: 'Soothing soft rainfall white noise',
+          color: 'bg-[#fff0f6] border-[#ffd6e7]',
+          tracks: ['Soft Drizzle', 'Library Rain', 'Cozy Storm'],
+          notes: [],
+          tempo: 1000,
+          wave: 'noise'
+        },
+        {
+          id: 'synth',
+          emoji: '🎮',
+          name: 'Game Mode Synth',
+          desc: 'Upbeat instrumental quest vibes',
+          color: 'bg-[#e5f9ef] border-[#c6f0dc]',
+          tracks: ['Boss Level Homework', 'Pixel Victory', 'Turbo Quiz'],
+          notes: [329.63, 392.00, 523.25, 659.25, 523.25, 392.00],
+          tempo: 320,
+          wave: 'square'
+        }
+      ];
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playTone(freq, duration = 0.14, type = 'sine', vol = 0.14) {
+        if (!state.soundEnabled) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      }
+
+      function playSuccessSound() {
+        playTone(523.25, 0.12, 'triangle', 0.16);
+        setTimeout(() => playTone(659.25, 0.12, 'triangle', 0.16), 90);
+        setTimeout(() => playTone(783.99, 0.25, 'triangle', 0.18), 180);
+      }
+
+      function playPenaltySound() {
+        playTone(220, 0.18, 'sawtooth', 0.12);
+        setTimeout(() => playTone(164.81, 0.3, 'sawtooth', 0.12), 160);
+      }
+
+      function stopMusicEngine() {
+        if (musicInterval) { clearInterval(musicInterval); musicInterval = null; }
+        if (rainNode) { try { rainNode.stop(); } catch (e) {} rainNode = null; }
+        if (rainGain) { rainGain.disconnect(); rainGain = null; }
+      }
+
+      function startMusicEngine() {
+        stopMusicEngine();
+        ensureAudio();
+        if (!audioCtx) return;
+        const pl = playlists[currentPlaylistIdx];
+        if (pl.wave === 'noise') {
+          const bufferSize = audioCtx.sampleRate * 2;
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99765 * b0 + white * 0.0990460;
+            b1 = 0.96300 * b1 + white * 0.2965164;
+            b2 = 0.57000 * b2 + white * 1.0526913;
+            data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.04;
+          }
+          rainNode = audioCtx.createBufferSource();
+          rainNode.buffer = buffer;
+          rainNode.loop = true;
+          rainGain = audioCtx.createGain();
+          rainGain.gain.value = musicVolume * 0.35;
+          rainNode.connect(rainGain);
+          rainGain.connect(audioCtx.destination);
+          rainNode.start();
+        } else {
+          let step = 0;
+          const playStep = () => {
+            if (!isMusicPlaying || !audioCtx) return;
+            const freq = pl.notes[(step + currentTrackIdx) % pl.notes.length];
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = pl.wave;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            const v = (pl.wave === 'square' ? 0.04 : 0.09) * musicVolume;
+            gain.gain.setValueAtTime(v, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (pl.tempo / 1000) * 0.9);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + (pl.tempo / 1000) * 0.92);
+            step++;
+          };
+          playStep();
+          musicInterval = setInterval(playStep, pl.tempo);
+        }
+      }
+
+      // ==================== UI HELPERS ====================
+      function showToast(msg, tone = 'purple') {
+        const container = document.getElementById('toast-container');
+        const colors = {
+          purple: 'bg-[#7657e8] text-white border-[#5b3dd1]',
+          mint: 'bg-[#23865a] text-white border-[#196342]',
+          gold: 'bg-[#ffd66b] text-[#29254a] border-[#e5b334]',
+          pink: 'bg-[#ff83b5] text-white border-[#df5c93]'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl border-b-4 font-bold text-xs sm:text-sm shadow-lg transition-all ${colors[tone] || colors.purple}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+      }
+
+      function fireConfetti() {
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 65, spread: 70, origin: { y: 0.65 }, colors: ['#7657e8', '#ff83b5', '#ffd66b', '#28b47b'] });
+        }
+      }
+
+      function openModal(emoji, title, body, actions) {
+        const modal = document.getElementById('app-modal');
+        document.getElementById('modal-emoji').textContent = emoji;
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').textContent = body;
+        const actionsEl = document.getElementById('modal-actions');
+        actionsEl.innerHTML = '';
+        actions.forEach(act => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = act.className || 'btn-3d px-5 py-2.5 rounded-xl bg-[#7657e8] border-b-4 border-[#5b3dd1] text-white font-bold text-sm';
+          btn.textContent = act.label;
+          btn.addEventListener('click', () => {
+            modal.classList.add('hidden');
+            if (act.onClick) act.onClick();
+          });
+          actionsEl.appendChild(btn);
+        });
+        modal.classList.remove('hidden');
+      }
+
+      function formatMMSS(totalSecs) {
+        const s = Math.max(0, Math.floor(totalSecs));
+        const mins = Math.floor(s / 60);
+        const secs = s % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+      }
+
+      // ==================== TOP BANNER & STATS SYNC ====================
+      function renderStats() {
+        const level = Math.floor(state.xp / 100) + 1;
+        const xpInLevel = state.xp % 100;
+        document.getElementById('level-badge').textContent = `Lvl ${level}`;
+        document.getElementById('xp-bar-fill').style.width = `${xpInLevel}%`;
+        document.getElementById('stat-streak').textContent = state.streak;
+        document.getElementById('stat-gems').textContent = state.gems;
+        document.getElementById('stat-hearts').textContent = state.hearts;
+        document.getElementById('stat-xp').textContent = state.xp;
+        document.getElementById('shop-gems-balance').textContent = state.gems;
+
+        document.getElementById('screentime-display').textContent = formatMMSS(state.screentimeSeconds);
+        const pill = document.getElementById('screentime-pill');
+        const toggleBtn = document.getElementById('toggle-screentime-btn');
+        const statusLbl = document.getElementById('screentime-status-label');
+        if (state.screentimeActive) {
+          pill.classList.add('screentime-active-glow');
+          pill.style.background = 'linear-gradient(100deg, #ff83b5, #7657e8)';
+          statusLbl.textContent = 'LIVE SCREEN TIME ON';
+          toggleBtn.textContent = 'Pause';
+          toggleBtn.className = 'btn-3d px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm bg-white text-[#c34c83] border-b-2 border-[#ffd6e7] whitespace-nowrap';
+        } else {
+          pill.classList.remove('screentime-active-glow');
+          pill.style.background = 'linear-gradient(100deg, #6f55df, #9878f5)';
+          statusLbl.textContent = 'Screen-Time Wallet';
+          toggleBtn.textContent = 'Use Now';
+          toggleBtn.className = 'btn-3d px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm bg-white text-[#6f55df] border-b-2 border-[#ddd6fe] whitespace-nowrap';
+        }
+
+        const penaltyCount = state.pendingPenalties.length;
+        const wheelBadge = document.getElementById('wheel-badge');
+        const penaltyBar = document.getElementById('active-penalty-bar');
+        if (penaltyCount > 0) {
+          wheelBadge.textContent = penaltyCount;
+          wheelBadge.classList.remove('hidden');
+          penaltyBar.classList.remove('hidden');
+          document.getElementById('active-penalty-text').textContent =
+            `⚠️ You have ${penaltyCount} pending consequence${penaltyCount > 1 ? 's' : ''}: ${state.pendingPenalties[0].label}`;
+        } else {
+          wheelBadge.classList.add('hidden');
+          penaltyBar.classList.add('hidden');
+        }
+
+        saveState();
+      }
+
+      setInterval(() => {
+        if (state.screentimeActive) {
+          if (state.screentimeSeconds > 0) {
+            state.screentimeSeconds--;
+            renderStats();
+          } else {
+            state.screentimeActive = false;
+            playPenaltySound();
+            renderStats();
+            openModal('📺', 'Screen Time Finished!', 'Your earned screen-time wallet hit 00:00. Finish a quest early or complete a task to earn more!', [
+              { label: 'Back to Quests!' }
+            ]);
+          }
+        }
+      }, 1000);
+
+      document.getElementById('toggle-screentime-btn').addEventListener('click', () => {
+        if (!state.screentimeActive && state.screentimeSeconds <= 0) {
+          showToast('No screen time left! Finish a quest or claim some in Rewards.', 'pink');
+          return;
+        }
+        state.screentimeActive = !state.screentimeActive;
+        playTone(state.screentimeActive ? 587.33 : 392, 0.12);
+        renderStats();
+      });
+
+      document.getElementById('sound-toggle-btn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        const icon = document.querySelector('#sound-toggle-btn i');
+        if (icon) icon.setAttribute('data-lucide', state.soundEnabled ? 'volume-2' : 'volume-x');
+        if (window.lucide) lucide.createIcons();
+        showToast(state.soundEnabled ? 'Sound effects ON' : 'Sound effects MUTED', 'purple');
+        saveState();
+      });
+
+      // ==================== TAB NAVIGATION ====================
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        const target = document.getElementById(`tab-${tabName}`);
+        if (target) target.classList.remove('hidden');
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const isMatch = btn.dataset.tab === tabName;
+          btn.classList.toggle('bg-[#7657e8]', isMatch);
+          btn.classList.toggle('text-white', isMatch);
+          btn.classList.toggle('shadow-sm', isMatch);
+          btn.classList.toggle('text-[#77738f]', !isMatch);
+          btn.classList.toggle('hover:bg-[#f1edff]', !isMatch);
+        });
+
+        if (tabName === 'wheel') { drawPenaltyWheel(); drawRewardWheel(); }
+        if (tabName === 'rewards') { renderRewards(); renderAwards(); }
+        if (tabName === 'flashcards') { renderDecks(); renderFlashcard(); }
+        if (tabName === 'games') { populateGameDeckSelect(); }
+      }
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById('goto-penalty-btn').addEventListener('click', () => switchTab('wheel'));
+
+      // ==================== TAB 1: FOCUS COUNTDOWN TIMER ====================
+      let timerTotalSecs = 25 * 60;
+      let timerRemainingSecs = 25 * 60;
+      let timerRunning = false;
+      let timerInterval = null;
+
+      function updateTimerUI() {
+        document.getElementById('timer-display').textContent = formatMMSS(timerRemainingSecs);
+        const pct = timerTotalSecs > 0 ? (timerRemainingSecs / timerTotalSecs) * 100 : 0;
+        const bar = document.getElementById('timer-progress-bar');
+        bar.style.width = `${pct}%`;
+        bar.style.background = pct < 20 ? 'linear-gradient(90deg, #ff83b5, #c34c83)' : 'linear-gradient(90deg, #7a5be8, #ff91bd)';
+
+        const startBtn = document.getElementById('timer-start-btn');
+        startBtn.textContent = timerRunning ? '⏸ Pause Quest' : (timerRemainingSecs < timerTotalSecs ? '▶ Resume Quest' : '▶ Start Quest');
+
+        const finishBtn = document.getElementById('timer-finish-early-btn');
+        finishBtn.disabled = !(timerRemainingSecs > 0 && (timerRunning || timerRemainingSecs < timerTotalSecs));
+      }
+
+      function setTimerMinutes(mins) {
+        if (timerRunning) { clearInterval(timerInterval); timerRunning = false; }
+        const m = Math.max(1, Math.min(180, Number(mins) || 25));
+        timerTotalSecs = m * 60;
+        timerRemainingSecs = timerTotalSecs;
+        document.getElementById('custom-mins-input').value = m;
+        document.getElementById('timer-subtext').textContent = `Ready for a ${m}m quest`;
+        document.querySelectorAll('.preset-min-btn').forEach(b => {
+          const active = Number(b.dataset.mins) === m;
+          b.className = active
+            ? 'preset-min-btn flex-1 py-1.5 rounded-xl border-2 border-[#7657e8] bg-[#f1edff] text-[#7657e8] font-bold text-xs transition'
+            : 'preset-min-btn flex-1 py-1.5 rounded-xl border border-[#e7e3f5] bg-[#fcfbff] font-bold text-xs hover:border-[#7657e8] transition';
+        });
+        updateTimerUI();
+      }
+
+      document.querySelectorAll('.preset-min-btn').forEach(btn => {
+        btn.addEventListener('click', () => setTimerMinutes(btn.dataset.mins));
+      });
+      document.getElementById('set-custom-mins-btn').addEventListener('click', () => {
+        setTimerMinutes(document.getElementById('custom-mins-input').value);
+      });
+      document.getElementById('timer-subject').addEventListener('change', (e) => {
+        document.getElementById('timer-subject-pill').textContent = e.target.value;
+      });
+
+      function triggerTimeOutPenalty() {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        timerRemainingSecs = 0;
+        updateTimerUI();
+        playPenaltySound();
+        openModal('⏰', "Time's Up!", 'You ran out of time on your study quest! Choose how to pay the consequence:', [
+          {
+            label: '💎 Pay 20 Gems',
+            className: 'btn-3d px-4 py-2.5 rounded-xl bg-[#ffd66b] border-b-4 border-[#e5b334] text-[#29254a] font-bold text-xs sm:text-sm',
+            onClick: () => {
+              state.gems = Math.max(0, state.gems - 20);
+              renderStats();
+              showToast('Paid 20 Gems for running out of time!', 'gold');
+            }
+          },
+          {
+            label: '💪 10 Push-Ups (Clear)',
+            className: 'btn-3d px-4 py-2.5 rounded-xl bg-[#e5f9ef] border border-[#b9ecd4] border-b-4 text-[#23865a] font-bold text-xs sm:text-sm',
+            onClick: () => {
+              state.pendingPenalties.push({ id: 'p_' + Date.now(), label: '10 Push-Ups (Time Out)', type: 'exercise' });
+              renderStats();
+              renderPenalties();
+              switchTab('wheel');
+            }
+          },
+          {
+            label: '🎡 Spin Penalty Wheel',
+            className: 'btn-3d px-4 py-2.5 rounded-xl bg-[#ff83b5] border-b-4 border-[#df5c93] text-white font-bold text-xs sm:text-sm',
+            onClick: () => openWheelFor('penalty', '⏱️ Time ran out! Spin the Penalty Wheel!')
+          }
+        ]);
+      }
+
+      document.getElementById('timer-start-btn').addEventListener('click', () => {
+        if (timerRunning) {
+          clearInterval(timerInterval);
+          timerRunning = false;
+          document.getElementById('timer-subtext').textContent = 'Quest paused';
+        } else {
+          if (timerRemainingSecs <= 0) timerRemainingSecs = timerTotalSecs;
+          timerRunning = true;
+          document.getElementById('timer-subtext').textContent = 'Focus mode active — finish early for bonus!';
+          playTone(523.25, 0.1);
+          timerInterval = setInterval(() => {
+            if (timerRemainingSecs > 1) {
+              timerRemainingSecs--;
+              updateTimerUI();
+            } else {
+              triggerTimeOutPenalty();
+            }
+          }, 1000);
+        }
+        updateTimerUI();
+      });
+
+      document.getElementById('timer-reset-btn').addEventListener('click', () => {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        timerRemainingSecs = timerTotalSecs;
+        document.getElementById('timer-subtext').textContent = 'Ready to start quest';
+        updateTimerUI();
+      });
+
+      document.getElementById('timer-test-timeout-btn').addEventListener('click', triggerTimeOutPenalty);
+
+      document.getElementById('timer-finish-early-btn').addEventListener('click', () => {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        const savedMins = Math.floor(timerRemainingSecs / 60);
+        const bonusGems = 20 + savedMins * 2;
+        const bonusScreentimeMins = 5 + Math.floor(savedMins / 2);
+        const bonusXp = 50 + savedMins * 5;
+
+        state.gems += bonusGems;
+        state.screentimeSeconds += bonusScreentimeMins * 60;
+        state.xp += bonusXp;
+        state.stats.earlyFinishes += 1;
+
+        const questName = document.getElementById('timer-quest-name').value.trim() || `${document.getElementById('timer-subject').value} Quest`;
+        timerRemainingSecs = timerTotalSecs;
+        document.getElementById('timer-subtext').textContent = 'Quest completed early!';
+        updateTimerUI();
+        renderStats();
+        playSuccessSound();
+        fireConfetti();
+
+        openModal('⚡', 'Finished Early!', `Awesome job on "${questName}"! You earned +${bonusGems} 💎, +${bonusScreentimeMins}m Screen Time 📺, and +${bonusXp} XP!`, [
+          { label: 'Claim Rewards!' }
+        ]);
+      });
+
+      // ==================== TAB 1: HOMEWORK QUESTS (TO-DO + DUE COUNTDOWN) ====================
+      let todoFilter = 'active';
+
+      function formatDueCountdown(dueAt) {
+        if (!dueAt) return '';
+        const diff = dueAt - Date.now();
+        if (diff <= 0) return '⏰ OVERDUE!';
+        const totalSecs = Math.floor(diff / 1000);
+        const days = Math.floor(totalSecs / 86400);
+        const hrs = Math.floor((totalSecs % 86400) / 3600);
+        const mins = Math.floor((totalSecs % 3600) / 60);
+        const secs = totalSecs % 60;
+        if (days > 0) return `⏳ ${days}d ${hrs}h ${mins}m left`;
+        if (hrs > 0) return `⏳ ${hrs}h ${mins}m ${secs}s left`;
+        return `⏳ ${mins}m ${String(secs).padStart(2, '0')}s left`;
+      }
+
+      function toLocalDateTimeInputValue(ms) {
+        const d = new Date(ms);
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
+
+      function setTodoDuePreset(mins) {
+        const inp = document.getElementById('todo-due-input');
+        if (inp) inp.value = toLocalDateTimeInputValue(Date.now() + mins * 60 * 1000);
+      }
+
+      function renderTodos() {
+        const list = document.getElementById('todo-list');
+        const filtered = state.todos.filter(t => t.status === todoFilter);
+        if (filtered.length === 0) {
+          list.innerHTML = `<div class="text-center py-10 text-[#77738f] text-sm font-medium">No ${todoFilter} quests here yet!</div>`;
+          return;
+        }
+        list.innerHTML = filtered.map(t => {
+          const isDone = t.status === 'completed';
+          const isMissing = t.status === 'missing';
+          const urgent = t.status === 'active' && t.dueAt && (t.dueAt - Date.now()) < 15 * 60 * 1000;
+          const dueLabel = t.dueAt ? new Date(t.dueAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+          return `
+            <div class="p-3.5 rounded-2xl border ${isMissing ? 'border-[#ffd6e7] bg-[#fff0f6]/60' : isDone ? 'border-[#c6f0dc] bg-[#e5f9ef]/50' : 'border-[#eeeaf8] bg-white'} flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold uppercase bg-[#f1edff] text-[#7657e8]">${escapeHtml(t.subject)}</span>
+                  <span class="font-bold text-sm text-[#29254a] ${isDone ? 'line-through text-[#999]' : ''}">${escapeHtml(t.title)}</span>
+                  ${t.status === 'active' && t.dueAt ? `
+                    <span data-due-countdown="${t.id}" class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold tabular-nums ${urgent ? 'bg-[#fff0f6] text-[#c34c83] animate-pulse' : 'bg-[#e5f9ef] text-[#23865a]'}">
+                      ${formatDueCountdown(t.dueAt)}
+                    </span>
+                  ` : ''}
+                </div>
+                <div class="text-[11px] font-bold text-[#77738f] mt-1">
+                  Reward: +${t.gems} 💎 • +${t.screentime}m 📺${dueLabel ? ` • Due ${escapeHtml(dueLabel)}` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${t.status === 'active' ? `
+                  <button type="button" data-action="complete" data-id="${t.id}" class="btn-3d px-3 py-1.5 rounded-xl bg-[#e5f9ef] border border-[#b9ecd4] border-b-4 text-[#23865a] font-bold text-xs">✓ Done</button>
+                ` : ''}
+                <button type="button" data-action="delete" data-id="${t.id}" class="px-2 py-1.5 rounded-xl text-[#77738f] hover:text-[#c34c83] font-bold text-xs">🗑</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      setInterval(() => {
+        const now = Date.now();
+        let overdueTriggered = null;
+        state.todos.forEach(t => {
+          if (t.status === 'active' && t.dueAt) {
+            if (now >= t.dueAt) {
+              t.status = 'missing';
+              overdueTriggered = t;
+              state.pendingPenalties.push({ id: 'p_' + now + '_' + t.id, label: `Overdue Quest: "${t.title}" (Spin Wheel!)`, type: 'wheel' });
+            } else {
+              const badge = document.querySelector(`[data-due-countdown="${t.id}"]`);
+              if (badge) {
+                badge.textContent = formatDueCountdown(t.dueAt);
+                const urgent = (t.dueAt - now) < 15 * 60 * 1000;
+                badge.className = `px-2 py-0.5 rounded-lg text-[11px] font-extrabold tabular-nums ${urgent ? 'bg-[#fff0f6] text-[#c34c83] animate-pulse' : 'bg-[#e5f9ef] text-[#23865a]'}`;
+              }
+            }
+          }
+        });
+        if (overdueTriggered) {
+          playPenaltySound();
+          renderStats();
+          renderTodos();
+          renderPenalties();
+          openWheelFor('penalty', `⏰ "${overdueTriggered.title}" went overdue! Spin the Penalty Wheel!`);
+        }
+      }, 1000);
+
+      document.getElementById('todo-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        const task = state.todos.find(t => t.id === id);
+        if (!task) return;
+
+        if (action === 'complete') {
+          task.status = 'completed';
+          state.gems += task.gems;
+          state.screentimeSeconds += task.screentime * 60;
+          state.xp += 30;
+          state.stats.tasksCompleted += 1;
+          playSuccessSound();
+          fireConfetti();
+          openWheelFor('reward', `🎉 "${task.title}" accomplished! +${task.gems} 💎 & +${task.screentime}m! Spin for a new reward!`);
+        } else if (action === 'delete') {
+          state.todos = state.todos.filter(t => t.id !== id);
+        }
+        renderStats();
+        renderTodos();
+        renderPenalties();
+      });
+
+      setTodoDuePreset(60);
+      document.querySelectorAll('.due-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => setTodoDuePreset(Number(btn.dataset.dueMins)));
+      });
+
+      document.getElementById('add-todo-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('todo-title-input').value.trim();
+        if (!title) return;
+        const subject = document.getElementById('todo-subject-input').value;
+        const [gems, screentime] = document.getElementById('todo-reward-input').value.split(',').map(Number);
+        const dueVal = document.getElementById('todo-due-input').value;
+        const dueAt = dueVal ? new Date(dueVal).getTime() : null;
+        if (!dueAt || !Number.isFinite(dueAt)) {
+          showToast('Please set a due date & time so StudyQuest can track it!', 'pink');
+          return;
+        }
+        if (dueAt <= Date.now()) {
+          showToast('Pick a due date/time in the future!', 'pink');
+          return;
+        }
+        state.todos.unshift({ id: 't_' + Date.now(), title, subject, gems, screentime, status: 'active', dueAt });
+        document.getElementById('todo-title-input').value = '';
+        setTodoDuePreset(60);
+        todoFilter = 'active';
+        updateTodoFilterBtns();
+        renderTodos();
+        saveState();
+        showToast('New homework quest added with due countdown!', 'purple');
+      });
+
+      function updateTodoFilterBtns() {
+        document.querySelectorAll('.todo-filter-btn').forEach(b => {
+          const active = b.dataset.todoFilter === todoFilter;
+          b.classList.toggle('bg-white', active);
+          b.classList.toggle('shadow-sm', active);
+          b.classList.toggle('text-[#7657e8]', active && b.dataset.todoFilter !== 'missing');
+        });
+      }
+
+      document.querySelectorAll('.todo-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          todoFilter = btn.dataset.todoFilter;
+          updateTodoFilterBtns();
+          renderTodos();
+        });
+      });
+
+      // ==================== TAB 2: CUSTOM FLASHCARDS ====================
+      let activeDeckIdx = 0;
+      let activeCardIdx = 0;
+      let isCardFlipped = false;
+
+      function renderDecks() {
+        const container = document.getElementById('deck-list');
+        container.innerHTML = state.decks.map((d, idx) => `
+          <button type="button" data-deck-idx="${idx}"
+                  class="w-full p-3 rounded-2xl border text-left flex items-center justify-between transition ${idx === activeDeckIdx ? 'border-[#7657e8] bg-[#f1edff]' : 'border-[#eeeaf8] bg-white hover:bg-[#faf8ff]'}">
+            <span class="font-bold text-sm text-[#29254a]">${escapeHtml(d.name)}</span>
+            <span class="px-2 py-0.5 rounded-lg bg-white text-[#7657e8] border border-[#e7e3f5] text-xs font-bold">${d.cards.length} cards</span>
+          </button>
+        `).join('');
+      }
+
+      function renderFlashcard() {
+        const deck = state.decks[activeDeckIdx] || state.decks[0];
+        document.getElementById('active-deck-title').textContent = deck.name;
+        isCardFlipped = false;
+        document.getElementById('flashcard-inner').classList.remove('is-flipped');
+
+        if (!deck.cards.length) {
+          document.getElementById('flashcard-counter').textContent = '0 cards — add one on the left!';
+          document.getElementById('flashcard-front-text').textContent = 'No cards yet';
+          document.getElementById('flashcard-back-text').textContent = 'Create a card to start studying!';
+          return;
+        }
+        if (activeCardIdx >= deck.cards.length) activeCardIdx = 0;
+        const card = deck.cards[activeCardIdx];
+        document.getElementById('flashcard-counter').textContent = `Card ${activeCardIdx + 1} of ${deck.cards.length}`;
+        document.getElementById('flashcard-front-text').textContent = card.front;
+        document.getElementById('flashcard-back-text').textContent = card.back;
+      }
+
+      document.getElementById('deck-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-deck-idx]');
+        if (!btn) return;
+        activeDeckIdx = Number(btn.dataset.deckIdx);
+        activeCardIdx = 0;
+        renderDecks();
+        renderFlashcard();
+      });
+
+      document.getElementById('add-deck-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('new-deck-name').value.trim();
+        if (!name) return;
+        state.decks.push({ id: 'd_' + Date.now(), name, cards: [] });
+        activeDeckIdx = state.decks.length - 1;
+        activeCardIdx = 0;
+        document.getElementById('new-deck-name').value = '';
+        renderDecks();
+        renderFlashcard();
+        saveState();
+        showToast(`Created deck "${name}"!`, 'purple');
+      });
+
+      document.getElementById('add-card-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const front = document.getElementById('card-front-input').value.trim();
+        const back = document.getElementById('card-back-input').value.trim();
+        if (!front || !back) return;
+        state.decks[activeDeckIdx].cards.push({ id: 'c_' + Date.now(), front, back });
+        document.getElementById('card-front-input').value = '';
+        document.getElementById('card-back-input').value = '';
+        activeCardIdx = state.decks[activeDeckIdx].cards.length - 1;
+        renderDecks();
+        renderFlashcard();
+        saveState();
+        showToast('Flashcard created!', 'mint');
+      });
+
+      function flipFlashcard() {
+        isCardFlipped = !isCardFlipped;
+        document.getElementById('flashcard-inner').classList.toggle('is-flipped', isCardFlipped);
+        playTone(440, 0.06);
+      }
+
+      document.getElementById('flashcard-stage').addEventListener('click', flipFlashcard);
+      document.getElementById('fc-flip-btn').addEventListener('click', flipFlashcard);
+      document.getElementById('fc-next-btn').addEventListener('click', () => {
+        const len = state.decks[activeDeckIdx].cards.length;
+        if (!len) return;
+        activeCardIdx = (activeCardIdx + 1) % len;
+        renderFlashcard();
+      });
+      document.getElementById('fc-prev-btn').addEventListener('click', () => {
+        const len = state.decks[activeDeckIdx].cards.length;
+        if (!len) return;
+        activeCardIdx = (activeCardIdx - 1 + len) % len;
+        renderFlashcard();
+      });
+      document.getElementById('shuffle-deck-btn').addEventListener('click', () => {
+        const cards = state.decks[activeDeckIdx].cards;
+        for (let i = cards.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [cards[i], cards[j]] = [cards[j], cards[i]];
+        }
+        activeCardIdx = 0;
+        renderFlashcard();
+        showToast('Deck shuffled!', 'purple');
+      });
+
+      document.getElementById('fc-gotit-btn').addEventListener('click', () => {
+        if (!state.decks[activeDeckIdx].cards.length) return;
+        state.gems += 5;
+        state.xp += 15;
+        state.stats.flashcardsCorrect += 1;
+        playSuccessSound();
+        renderStats();
+        showToast('+5 💎 & +15 XP!', 'mint');
+        activeCardIdx = (activeCardIdx + 1) % state.decks[activeDeckIdx].cards.length;
+        renderFlashcard();
+      });
+
+      document.getElementById('fc-missed-btn').addEventListener('click', () => {
+        if (!state.decks[activeDeckIdx].cards.length) return;
+        loseHeartOrPenalize('Missed a flashcard');
+        activeCardIdx = (activeCardIdx + 1) % state.decks[activeDeckIdx].cards.length;
+        renderFlashcard();
+      });
+
+      function loseHeartOrPenalize(reason) {
+        playPenaltySound();
+        if (state.hearts > 1) {
+          state.hearts -= 1;
+          renderStats();
+          showToast(`${reason}: Lost 1 ❤️!`, 'pink');
+        } else {
+          state.hearts = 0;
+          renderStats();
+          openModal('💔', 'Out of Hearts!', 'You made too many mistakes! Do 10 Jumping Jacks or pay 15 Gems to refill your hearts.', [
+            {
+              label: '🤸 Did 10 Jumping Jacks (+5 ❤️)',
+              className: 'btn-3d px-4 py-2.5 rounded-xl bg-[#e5f9ef] border border-[#b9ecd4] border-b-4 text-[#23865a] font-bold text-xs',
+              onClick: () => { state.hearts = 5; renderStats(); showToast('Hearts refilled!', 'mint'); }
+            },
+            {
+              label: '💎 Pay 15 Gems (+5 ❤️)',
+              className: 'btn-3d px-4 py-2.5 rounded-xl bg-[#ffd66b] border-b-4 border-[#e5b334] text-[#29254a] font-bold text-xs',
+              onClick: () => {
+                if (state.gems >= 15) { state.gems -= 15; state.hearts = 5; renderStats(); showToast('Hearts refilled!', 'gold'); }
+                else { showToast('Not enough gems — do the jumping jacks!', 'pink'); }
+              }
+            }
+          ]);
+        }
+      }
+
+      // ==================== TAB 3: STUDY GAMES ====================
+      function populateGameDeckSelect() {
+        const sel = document.getElementById('game-deck-select');
+        const prev = sel.value;
+        sel.innerHTML = state.decks.map((d, i) => `<option value="${i}">${escapeHtml(d.name)} (${d.cards.length})</option>`).join('');
+        if (prev && state.decks[prev]) sel.value = prev;
+      }
+
+      document.getElementById('select-quiz-game-btn').addEventListener('click', () => {
+        document.getElementById('quiz-game-area').classList.remove('hidden');
+        document.getElementById('memory-game-area').classList.add('hidden');
+        document.getElementById('select-quiz-game-btn').classList.add('border-2', 'border-[#7657e8]', 'bg-[#f1edff]');
+        document.getElementById('select-memory-game-btn').classList.remove('border-2', 'border-[#ff83b5]', 'bg-[#fff0f6]');
+      });
+
+      document.getElementById('select-memory-game-btn').addEventListener('click', () => {
+        document.getElementById('quiz-game-area').classList.add('hidden');
+        document.getElementById('memory-game-area').classList.remove('hidden');
+        document.getElementById('select-memory-game-btn').classList.add('border-2', 'border-[#ff83b5]', 'bg-[#fff0f6]');
+        document.getElementById('select-quiz-game-btn').classList.remove('border-2', 'border-[#7657e8]', 'bg-[#f1edff]');
+        initMemoryGame();
+      });
+
+      let quizCards = [];
+      let quizIdx = 0;
+      let quizScore = 0;
+      let quizCombo = 0;
+      let quizTimerId = null;
+      let quizTimeLeft = 12;
+
+      document.getElementById('start-quiz-btn').addEventListener('click', () => {
+        const deckIdx = Number(document.getElementById('game-deck-select').value) || 0;
+        const deck = state.decks[deckIdx];
+        if (!deck || deck.cards.length < 2) {
+          showToast('Pick a deck with at least 2 cards!', 'pink');
+          return;
+        }
+        quizCards = [...deck.cards].sort(() => Math.random() - 0.5);
+        quizIdx = 0;
+        quizScore = 0;
+        quizCombo = 0;
+        document.getElementById('quiz-start-screen').classList.add('hidden');
+        document.getElementById('quiz-play-screen').classList.remove('hidden');
+        loadQuizQuestion();
+      });
+
+      function loadQuizQuestion() {
+        clearInterval(quizTimerId);
+        if (quizIdx >= quizCards.length) {
+          state.stats.gamesWon += 1;
+          state.screentimeSeconds += 5 * 60;
+          renderStats();
+          fireConfetti();
+          playSuccessSound();
+          openModal('🏆', 'Quiz Blitz Complete!', `Final Score: ${quizScore}/${quizCards.length}! You earned +5m Screen Time!`, [
+            {
+              label: 'Play Again',
+              onClick: () => {
+                document.getElementById('quiz-play-screen').classList.add('hidden');
+                document.getElementById('quiz-start-screen').classList.remove('hidden');
+              }
+            }
+          ]);
+          return;
+        }
+
+        const current = quizCards[quizIdx];
+        const allAnswers = state.decks.flatMap(d => d.cards.map(c => c.back)).filter(a => a !== current.back);
+        const distractors = [...new Set(allAnswers)].sort(() => Math.random() - 0.5).slice(0, 3);
+        const options = [current.back, ...distractors].sort(() => Math.random() - 0.5);
+
+        document.getElementById('quiz-progress').textContent = `Question ${quizIdx + 1}/${quizCards.length}`;
+        document.getElementById('quiz-score').textContent = `Score: ${quizScore} | Combo: ${quizCombo}x`;
+        document.getElementById('quiz-question').textContent = current.front;
+        document.getElementById('quiz-feedback').textContent = '';
+
+        const optEl = document.getElementById('quiz-options');
+        optEl.innerHTML = '';
+        options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-3d p-3.5 rounded-2xl border border-[#e7e3f5] border-b-4 bg-white hover:border-[#7657e8] font-bold text-sm text-[#29254a] text-left';
+          btn.textContent = opt;
+          btn.addEventListener('click', () => handleQuizAnswer(opt === current.back));
+          optEl.appendChild(btn);
+        });
+
+        quizTimeLeft = 12;
+        document.getElementById('quiz-timer').textContent = `${quizTimeLeft}s`;
+        quizTimerId = setInterval(() => {
+          quizTimeLeft--;
+          document.getElementById('quiz-timer').textContent = `${quizTimeLeft}s`;
+          if (quizTimeLeft <= 0) handleQuizAnswer(false);
+        }, 1000);
+      }
+
+      function handleQuizAnswer(isCorrect) {
+        clearInterval(quizTimerId);
+        const fb = document.getElementById('quiz-feedback');
+        if (isCorrect) {
+          quizScore++;
+          quizCombo++;
+          const earned = 8 + quizCombo * 2;
+          state.gems += earned;
+          state.xp += 20;
+          playSuccessSound();
+          fb.className = 'text-center text-sm font-bold text-[#23865a]';
+          fb.textContent = `✅ Correct! +${earned} 💎`;
+        } else {
+          quizCombo = 0;
+          fb.className = 'text-center text-sm font-bold text-[#c34c83]';
+          fb.textContent = `❌ Oops! Answer: ${quizCards[quizIdx].back}`;
+          loseHeartOrPenalize('Wrong answer');
+        }
+        renderStats();
+        setTimeout(() => { quizIdx++; loadQuizQuestion(); }, 900);
+      }
+
+      let memoryCards = [];
+      let memoryFlipped = [];
+      let memoryMatched = 0;
+      let memoryMoves = 0;
+      let memoryLocked = false;
+
+      function initMemoryGame() {
+        const deckIdx = Number(document.getElementById('game-deck-select').value) || 0;
+        const deck = state.decks[deckIdx];
+        const sample = [...deck.cards].sort(() => Math.random() - 0.5).slice(0, 4);
+        memoryCards = [];
+        sample.forEach(c => {
+          memoryCards.push({ pairId: c.id, text: c.front, matched: false });
+          memoryCards.push({ pairId: c.id, text: c.back, matched: false });
+        });
+        memoryCards.sort(() => Math.random() - 0.5);
+        memoryFlipped = [];
+        memoryMatched = 0;
+        memoryMoves = 0;
+        memoryLocked = false;
+        document.getElementById('memory-pairs-total').textContent = sample.length;
+        document.getElementById('memory-pairs-found').textContent = 0;
+        document.getElementById('memory-moves').textContent = 0;
+        renderMemoryGrid();
+      }
+
+      function renderMemoryGrid() {
+        const grid = document.getElementById('memory-grid');
+        grid.innerHTML = memoryCards.map((card, idx) => {
+          const isRevealed = card.matched || memoryFlipped.includes(idx);
+          return `
+            <button type="button" data-mem-idx="${idx}"
+                    class="h-24 p-2.5 rounded-2xl border border-b-4 font-bold text-xs flex items-center justify-center text-center transition ${
+                      card.matched ? 'border-[#b9ecd4] bg-[#e5f9ef] text-[#23865a]'
+                      : isRevealed ? 'border-[#a28df4] bg-white text-[#29254a]'
+                      : 'border-[#5b3dd1] bg-[#7657e8] text-white hover:brightness-105'
+                    }">
+              ${isRevealed ? escapeHtml(card.text) : '❓'}
+            </button>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('memory-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-mem-idx]');
+        if (!btn || memoryLocked) return;
+        const idx = Number(btn.dataset.memIdx);
+        if (memoryCards[idx].matched || memoryFlipped.includes(idx)) return;
+
+        memoryFlipped.push(idx);
+        playTone(480, 0.06);
+        renderMemoryGrid();
+
+        if (memoryFlipped.length === 2) {
+          memoryMoves++;
+          document.getElementById('memory-moves').textContent = memoryMoves;
+          const [i1, i2] = memoryFlipped;
+          if (memoryCards[i1].pairId === memoryCards[i2].pairId) {
+            memoryCards[i1].matched = true;
+            memoryCards[i2].matched = true;
+            memoryFlipped = [];
+            memoryMatched++;
+            document.getElementById('memory-pairs-found').textContent = memoryMatched;
+            playSuccessSound();
+            renderMemoryGrid();
+            if (memoryMatched === memoryCards.length / 2) {
+              state.gems += 25;
+              state.screentimeSeconds += 5 * 60;
+              state.stats.gamesWon += 1;
+              renderStats();
+              fireConfetti();
+              openModal('🧠', 'Memory Master!', `You matched all pairs in ${memoryMoves} moves! Earned +25 💎 and +5m Screen Time!`, [{ label: 'Awesome!' }]);
+            }
+          } else {
+            memoryLocked = true;
+            setTimeout(() => { memoryFlipped = []; memoryLocked = false; renderMemoryGrid(); }, 750);
+          }
+        }
+      });
+
+      document.getElementById('restart-memory-btn').addEventListener('click', initMemoryGame);
+
+      // ==================== TAB 4: REWARDS & BADGES ====================
+      function renderRewards() {
+        const grid = document.getElementById('rewards-grid');
+        grid.innerHTML = state.rewards.map(r => {
+          const canAfford = state.gems >= r.cost;
+          return `
+            <div class="p-4 rounded-2xl border border-[#eeeaf8] bg-white flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="text-3xl">${escapeHtml(r.emoji)}</span>
+                <div>
+                  <div class="font-bold text-sm text-[#29254a]">${escapeHtml(r.name)}</div>
+                  <div class="text-xs font-bold text-[#7657e8]">💎 ${r.cost} Gems</div>
+                </div>
+              </div>
+              <button type="button" data-reward-id="${r.id}" ${canAfford ? '' : 'disabled'}
+                      class="btn-3d px-3.5 py-2 rounded-xl font-bold text-xs ${canAfford ? 'bg-[#f1edff] border-b-4 border-[#d6ccff] text-[#7657e8]' : 'bg-gray-100 border-b-4 border-gray-200 text-gray-400'}">
+                Claim
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        const claimedEl = document.getElementById('claimed-rewards-list');
+        claimedEl.innerHTML = state.claimedRewards.length
+          ? state.claimedRewards.slice(0, 8).map(c => `<span class="px-3 py-1 rounded-full bg-[#e5f9ef] border border-[#c6f0dc] text-[#23865a] font-bold">${escapeHtml(c.emoji)} ${escapeHtml(c.name)}</span>`).join('')
+          : '<span class="text-[#77738f]">No rewards claimed yet — finish a quest to earn gems!</span>';
+      }
+
+      document.getElementById('rewards-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-reward-id]');
+        if (!btn) return;
+        const reward = state.rewards.find(r => r.id === btn.dataset.rewardId);
+        if (!reward || state.gems < reward.cost) return;
+
+        state.gems -= reward.cost;
+        if (reward.extraScreentime) state.screentimeSeconds += reward.extraScreentime * 60;
+        if (reward.isWater) state.stats.waterBreaks += 1;
+        state.claimedRewards.unshift({ emoji: reward.emoji, name: reward.name });
+
+        playSuccessSound();
+        fireConfetti();
+        renderStats();
+        renderRewards();
+        renderAwards();
+        showToast(`Claimed ${reward.emoji} ${reward.name}!`, 'gold');
+      });
+
+      document.getElementById('add-reward-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const emoji = document.getElementById('reward-emoji-input').value.trim() || '🎁';
+        const name = document.getElementById('reward-name-input').value.trim();
+        const cost = Math.max(5, Number(document.getElementById('reward-cost-input').value) || 25);
+        if (!name) return;
+        state.rewards.push({ id: 'r_' + Date.now(), emoji, name, cost, extraScreentime: 0 });
+        document.getElementById('reward-name-input').value = '';
+        renderRewards();
+        saveState();
+        showToast('Custom reward added!', 'purple');
+      });
+
+      function renderAwards() {
+        const awards = [
+          { icon: '⚡', title: 'Early Bird', desc: 'Finish a countdown timer early', unlocked: state.stats.earlyFinishes >= 1 },
+          { icon: '✅', title: 'Quest Champion', desc: 'Complete 3 homework quests', unlocked: state.stats.tasksCompleted >= 3 },
+          { icon: '🥤', title: 'Hydration Hero', desc: 'Claim a Water & Stretch Break', unlocked: state.stats.waterBreaks >= 1 },
+          { icon: '🃏', title: 'Flashcard Whiz', desc: 'Get 5 flashcards right', unlocked: state.stats.flashcardsCorrect >= 5 },
+          { icon: '🎮', title: 'Arcade Champ', desc: 'Win a study game', unlocked: state.stats.gamesWon >= 1 },
+          { icon: '🎡', title: 'Wheel Survivor', desc: 'Survive a Penalty Wheel spin', unlocked: state.stats.wheelSpins >= 1 }
+        ];
+        document.getElementById('awards-grid').innerHTML = awards.map(a => `
+          <div class="p-4 rounded-2xl border ${a.unlocked ? 'border-[#ffe6a3] bg-[#fff8e6]/70' : 'border-[#eeeaf8] bg-[#faf8ff] opacity-65'} flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl ${a.unlocked ? 'bg-[#ffd66b] text-[#29254a]' : 'bg-[#eeeaf8]'} flex items-center justify-center text-2xl shrink-0">${a.icon}</div>
+            <div>
+              <div class="font-bold text-sm text-[#29254a]">${a.title} ${a.unlocked ? '✓' : '🔒'}</div>
+              <div class="text-xs text-[#77738f]">${a.desc}</div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // ==================== TAB 5: SEPARATE PENALTY & RESET/REWARD WHEELS ====================
+      const penaltySlices = [
+        { label: '10 Push-Ups 💪', color: '#c34c83', type: 'exercise' },
+        { label: '20 Jumping Jacks 🤸', color: '#ff83b5', type: 'exercise' },
+        { label: '-15 Gems 💎', color: '#7657e8', type: 'gems', amount: 15 },
+        { label: '-5m Screen Time ⏳', color: '#9878f5', type: 'screentime', amount: 300 },
+        { label: '15 Squats 🦵', color: '#5b3dd1', type: 'exercise' },
+        { label: '-1 Heart ❤️', color: '#df5c93', type: 'heart' },
+        { label: '20s Wall Sit 🧱', color: '#8b5cf6', type: 'exercise' },
+        { label: '-10 Gems 💎', color: '#f472b6', type: 'gems', amount: 10 }
+      ];
+
+      const rewardSlices = [
+        { label: '+15 Bonus Gems 💎', color: '#7657e8', type: 'gems', amount: 15 },
+        { label: '+5m Screen Time 📺', color: '#28b47b', type: 'screentime', amount: 300 },
+        { label: 'Snack Pass 🍓', color: '#ff83b5', type: 'pass', reward: 'Free Snack Break Pass!' },
+        { label: 'Water & Stretch 💧', color: '#38bdf8', type: 'pass', reward: 'Refreshing Water & Stretch Reset!' },
+        { label: '+50 Bonus XP ⭐', color: '#9878f5', type: 'xp', amount: 50 },
+        { label: '+10m Free Time 🌿', color: '#23865a', type: 'pass', reward: '10m Free Time Pass!' },
+        { label: 'Refill Hearts ❤️', color: '#f472b6', type: 'hearts' },
+        { label: 'Mystery Boost 🏆', color: '#f59e0b', type: 'mystery' }
+      ];
+
+      let penaltyAngle = 0;
+      let rewardAngle = 0;
+      let isPenaltySpinning = false;
+      let isRewardSpinning = false;
+
+      function drawSingleWheel(canvasId, slices, angle, centerColor) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const radius = cx - 4;
+        const sliceAngle = (2 * Math.PI) / slices.length;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        slices.forEach((slice, i) => {
+          const start = angle + i * sliceAngle;
+          const end = start + sliceAngle;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, radius, start, end);
+          ctx.closePath();
+          ctx.fillStyle = slice.color;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(start + sliceAngle / 2);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 11px Inter, sans-serif';
+          ctx.fillText(slice.label, radius - 12, 4);
+          ctx.restore();
+        });
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, 22, 0, 2 * Math.PI);
+        ctx.fillStyle = centerColor;
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('SPIN', cx, cy + 4);
+      }
+
+      function drawPenaltyWheel() {
+        drawSingleWheel('penalty-wheel-canvas', penaltySlices, penaltyAngle, '#29254a');
+      }
+
+      function drawRewardWheel() {
+        drawSingleWheel('reward-wheel-canvas', rewardSlices, rewardAngle, '#5b3dd1');
+      }
+
+      function openWheelFor(mode, message) {
+        switchTab('wheel');
+        const pCard = document.getElementById('penalty-wheel-card');
+        const rCard = document.getElementById('reward-wheel-card');
+        pCard.classList.remove('ring-4', 'ring-[#ff83b5]');
+        rCard.classList.remove('ring-4', 'ring-[#7657e8]');
+
+        if (mode === 'penalty') {
+          pCard.classList.add('ring-4', 'ring-[#ff83b5]');
+          if (message) document.getElementById('penalty-wheel-subtitle').textContent = message;
+          pCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          showToast(message || 'Quest went missing! Spin the Penalty Wheel!', 'pink');
+        } else {
+          rCard.classList.add('ring-4', 'ring-[#7657e8]');
+          if (message) document.getElementById('reward-wheel-subtitle').textContent = message;
+          rCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          showToast(message || 'Quest accomplished! Spin for a new reward!', 'mint');
+        }
+      }
+
+      document.getElementById('spin-penalty-wheel-btn').addEventListener('click', () => {
+        if (isPenaltySpinning) return;
+        isPenaltySpinning = true;
+        document.getElementById('penalty-result-box').classList.add('hidden');
+        const totalSpin = (Math.PI * 2 * (4 + Math.random() * 3)) + Math.random() * Math.PI * 2;
+        const startAngle = penaltyAngle;
+        const duration = 3000;
+        const startTime = performance.now();
+        let lastTickSlice = -1;
+
+        function animate(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / duration);
+          const easeOut = 1 - Math.pow(1 - t, 3);
+          penaltyAngle = startAngle + totalSpin * easeOut;
+          drawPenaltyWheel();
+
+          const sliceAngle = (2 * Math.PI) / penaltySlices.length;
+          const norm = ((-Math.PI / 2 - penaltyAngle) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+          const currentSlice = Math.floor(norm / sliceAngle) % penaltySlices.length;
+          if (currentSlice !== lastTickSlice) {
+            lastTickSlice = currentSlice;
+            playTone(540, 0.03, 'triangle', 0.06);
+          }
+
+          if (t < 1) {
+            requestAnimationFrame(animate);
+          } else {
+            isPenaltySpinning = false;
+            applyPenaltyResult(penaltySlices[currentSlice]);
+          }
+        }
+        requestAnimationFrame(animate);
+      });
+
+      function applyPenaltyResult(slice) {
+        state.stats.wheelSpins += 1;
+        const wheelPenaltyIdx = state.pendingPenalties.findIndex(p => p.type === 'wheel');
+        if (wheelPenaltyIdx !== -1) state.pendingPenalties.splice(wheelPenaltyIdx, 1);
+
+        document.getElementById('penalty-result-box').classList.remove('hidden');
+        document.getElementById('penalty-result-text').textContent = slice.label;
+
+        if (slice.type === 'gems') {
+          state.gems = Math.max(0, state.gems - slice.amount);
+          playPenaltySound();
+          showToast(`Penalty: Lost ${slice.amount} Gems!`, 'pink');
+        } else if (slice.type === 'screentime') {
+          state.screentimeSeconds = Math.max(0, state.screentimeSeconds - slice.amount);
+          playPenaltySound();
+          showToast('Penalty: Lost 5m Screen Time!', 'pink');
+        } else if (slice.type === 'heart') {
+          loseHeartOrPenalize('Penalty Wheel');
+        } else if (slice.type === 'exercise') {
+          playPenaltySound();
+          state.pendingPenalties.push({ id: 'p_' + Date.now(), label: slice.label, type: 'exercise' });
+        }
+        renderStats();
+        renderPenalties();
+      }
+
+      document.getElementById('spin-reward-wheel-btn').addEventListener('click', () => {
+        if (isRewardSpinning) return;
+        isRewardSpinning = true;
+        document.getElementById('reward-result-box').classList.add('hidden');
+        const totalSpin = (Math.PI * 2 * (4 + Math.random() * 3)) + Math.random() * Math.PI * 2;
+        const startAngle = rewardAngle;
+        const duration = 3000;
+        const startTime = performance.now();
+        let lastTickSlice = -1;
+
+        function animate(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / duration);
+          const easeOut = 1 - Math.pow(1 - t, 3);
+          rewardAngle = startAngle + totalSpin * easeOut;
+          drawRewardWheel();
+
+          const sliceAngle = (2 * Math.PI) / rewardSlices.length;
+          const norm = ((-Math.PI / 2 - rewardAngle) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+          const currentSlice = Math.floor(norm / sliceAngle) % rewardSlices.length;
+          if (currentSlice !== lastTickSlice) {
+            lastTickSlice = currentSlice;
+            playTone(720, 0.03, 'sine', 0.06);
+          }
+
+          if (t < 1) {
+            requestAnimationFrame(animate);
+          } else {
+            isRewardSpinning = false;
+            applyRewardResult(rewardSlices[currentSlice]);
+          }
+        }
+        requestAnimationFrame(animate);
+      });
+
+      function applyRewardResult(slice) {
+        document.getElementById('reward-result-box').classList.remove('hidden');
+        document.getElementById('reward-result-text').textContent = slice.label;
+        playSuccessSound();
+        fireConfetti();
+
+        if (slice.type === 'gems') {
+          state.gems += slice.amount;
+          showToast(`New reward! +${slice.amount} Bonus Gems!`, 'mint');
+        } else if (slice.type === 'screentime') {
+          state.screentimeSeconds += slice.amount;
+          showToast('New reward! +5m Extra Screen Time!', 'mint');
+        } else if (slice.type === 'xp') {
+          state.xp += slice.amount;
+          showToast(`New reward! +${slice.amount} Bonus XP!`, 'mint');
+        } else if (slice.type === 'hearts') {
+          state.hearts = 5;
+          showToast('New reward! Hearts refilled to 5/5!', 'mint');
+        } else if (slice.type === 'mystery') {
+          state.gems += 20;
+          state.xp += 25;
+          showToast('Mystery Boost! +20 Gems & +25 XP!', 'mint');
+        } else if (slice.type === 'pass') {
+          state.rewardsLog.unshift({ name: slice.reward, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+          showToast(`New reward unlocked: ${slice.reward}`, 'mint');
+        }
+        renderStats();
+        renderRewards();
+      }
+
+      function renderPenalties() {
+        const list = document.getElementById('pending-penalties-list');
+        if (!state.pendingPenalties.length) {
+          list.innerHTML = `<div class="p-4 rounded-2xl bg-[#e5f9ef] border border-[#c6f0dc] text-[#23865a] text-xs font-bold text-center">🎉 All clear! No pending consequences.</div>`;
+          return;
+        }
+        list.innerHTML = state.pendingPenalties.map(p => `
+          <div class="p-3 rounded-2xl border border-[#ffd6e7] bg-[#fff0f6] flex items-center justify-between gap-2">
+            <span class="font-bold text-xs sm:text-sm text-[#29254a]">${escapeHtml(p.label)}</span>
+            ${p.type === 'exercise' ? `
+              <button type="button" data-clear-penalty="${p.id}" class="btn-3d px-3 py-1.5 rounded-xl bg-[#e5f9ef] border border-[#b9ecd4] border-b-4 text-[#23865a] font-bold text-xs whitespace-nowrap">
+                ✓ I Did It!
+              </button>
+            ` : `<span class="text-[11px] font-bold text-[#c34c83]">Spin Penalty Wheel ↑</span>`}
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('pending-penalties-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-clear-penalty]');
+        if (!btn) return;
+        const id = btn.dataset.clearPenalty;
+        state.pendingPenalties = state.pendingPenalties.filter(p => p.id !== id);
+        state.xp += 10;
+        playSuccessSound();
+        renderStats();
+        renderPenalties();
+        showToast('Penalty cleared! +10 XP for staying honest!', 'mint');
+      });
+
+      document.getElementById('recover-exercise-btn').addEventListener('click', () => {
+        state.hearts = 5;
+        playSuccessSound();
+        renderStats();
+        showToast('10 Jumping Jacks done! Hearts refilled to 5/5!', 'mint');
+      });
+      document.getElementById('recover-gems-btn').addEventListener('click', () => {
+        if (state.gems < 15) { showToast('Need 15 Gems!', 'pink'); return; }
+        state.gems -= 15;
+        state.hearts = 5;
+        playSuccessSound();
+        renderStats();
+        showToast('Hearts refilled to 5/5!', 'gold');
+      });
+
+      // ==================== TAB 6: STUDY SOUNDTRACK ====================
+      function renderPlaylists() {
+        const grid = document.getElementById('playlists-grid');
+        grid.innerHTML = playlists.map((pl, pIdx) => `
+          <div class="p-4 rounded-2xl border ${pl.color}">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="text-2xl">${pl.emoji}</span>
+              <div>
+                <div class="font-display font-bold text-base text-[#29254a]">${pl.name}</div>
+                <div class="text-xs text-[#77738f]">${pl.desc}</div>
+              </div>
+            </div>
+            <div class="space-y-1.5 mt-3">
+              ${pl.tracks.map((trk, tIdx) => {
+                const isCurrent = isMusicPlaying && pIdx === currentPlaylistIdx && tIdx === currentTrackIdx;
+                return `
+                  <button type="button" data-pl="${pIdx}" data-trk="${tIdx}"
+                          class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center justify-between transition ${isCurrent ? 'bg-[#7657e8] text-white' : 'bg-white/85 hover:bg-white text-[#29254a]'}">
+                    <span>${isCurrent ? '🔊 ' : '▶ '}${trk}</span>
+                    <span class="text-[10px] opacity-75">${isCurrent ? 'Playing' : 'Play'}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `).join('');
+
+        const linksEl = document.getElementById('saved-playlist-links');
+        linksEl.innerHTML = state.savedPlaylistLinks.map(l => `
+          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#f1edff] border border-[#dfd6ff] text-xs font-bold text-[#7657e8]">
+            <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="hover:underline">🎵 ${escapeHtml(l.name)} ↗</a>
+            <button type="button" data-del-pl="${l.id}" class="text-[#77738f] hover:text-[#c34c83] ml-1">×</button>
+          </div>
+        `).join('');
+      }
+
+      function updateMiniPlayerUI() {
+        const pl = playlists[currentPlaylistIdx];
+        document.getElementById('mini-player-emoji').textContent = pl.emoji;
+        document.getElementById('mini-player-track').textContent = `${pl.name} — ${pl.tracks[currentTrackIdx]}`;
+        document.getElementById('mini-player-status').textContent = isMusicPlaying ? 'Playing • Built-in Study Synth' : 'Paused • Built-in Study Synth';
+        document.getElementById('mini-play-btn').textContent = isMusicPlaying ? '⏸ Pause' : '▶ Play';
+      }
+
+      document.getElementById('playlists-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-pl]');
+        if (!btn) return;
+        currentPlaylistIdx = Number(btn.dataset.pl);
+        currentTrackIdx = Number(btn.dataset.trk);
+        isMusicPlaying = true;
+        startMusicEngine();
+        updateMiniPlayerUI();
+        renderPlaylists();
+      });
+
+      document.getElementById('mini-play-btn').addEventListener('click', () => {
+        isMusicPlaying = !isMusicPlaying;
+        if (isMusicPlaying) startMusicEngine();
+        else stopMusicEngine();
+        updateMiniPlayerUI();
+        renderPlaylists();
+      });
+
+      document.getElementById('mini-next-btn').addEventListener('click', () => {
+        const pl = playlists[currentPlaylistIdx];
+        currentTrackIdx = (currentTrackIdx + 1) % pl.tracks.length;
+        if (isMusicPlaying) startMusicEngine();
+        updateMiniPlayerUI();
+        renderPlaylists();
+      });
+
+      document.getElementById('mini-prev-btn').addEventListener('click', () => {
+        const pl = playlists[currentPlaylistIdx];
+        currentTrackIdx = (currentTrackIdx - 1 + pl.tracks.length) % pl.tracks.length;
+        if (isMusicPlaying) startMusicEngine();
+        updateMiniPlayerUI();
+        renderPlaylists();
+      });
+
+      document.getElementById('music-volume-slider').addEventListener('input', (e) => {
+        musicVolume = Number(e.target.value) / 100;
+        if (rainGain) rainGain.gain.value = musicVolume * 0.35;
+      });
+
+      document.getElementById('music-search-btn').addEventListener('click', () => {
+        const mood = document.getElementById('music-mood-select').value;
+        window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(mood), '_blank', 'noopener');
+      });
+
+      document.getElementById('add-playlist-link-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('playlist-link-name').value.trim();
+        const url = document.getElementById('playlist-link-url').value.trim();
+        if (!name || !url) return;
+        state.savedPlaylistLinks.push({ id: 'pl_' + Date.now(), name, url });
+        document.getElementById('playlist-link-name').value = '';
+        document.getElementById('playlist-link-url').value = '';
+        saveState();
+        renderPlaylists();
+        showToast('Saved playlist link!', 'purple');
+      });
+
+      document.getElementById('saved-playlist-links').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-del-pl]');
+        if (!btn) return;
+        state.savedPlaylistLinks = state.savedPlaylistLinks.filter(l => l.id !== btn.dataset.delPl);
+        saveState();
+        renderPlaylists();
+      });
+
+      // ==================== INIT ====================
+      if (window.lucide) lucide.createIcons();
+      renderStats();
+      updateTimerUI();
+      renderTodos();
+      renderDecks();
+      renderFlashcard();
+      renderRewards();
+      renderAwards();
+      renderPenalties();
+      renderPlaylists();
+      updateMiniPlayerUI();
+      switchTab('quests');
+    })();
+  </script>
+</body>
+</html>
