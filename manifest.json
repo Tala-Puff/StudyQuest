@@ -1,0 +1,17 @@
+{
+  "name": "StudyQuest",
+  "short_name": "StudyQuest",
+  "description": "Turn homework into an adventure!",
+  "start_url": "/StudyQuest/",
+  "scope": "/StudyQuest/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#e6b8ff",
+  "icons": [
+    {
+      "src": "StudyQuest Magical Emblem.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
